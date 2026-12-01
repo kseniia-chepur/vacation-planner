@@ -1,6 +1,10 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormGroupDirective,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatDatepicker, MatDatepickerModule } from '@angular/material/datepicker';
@@ -8,6 +12,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MonthDatepickerFormatDirective } from '../../../directives/month-datepicker-format.directive';
+import { MatButton } from '@angular/material/button';
+import { TripsService } from '../../../services/trips.service';
+import { NonNullableFormBuilder } from '@angular/forms';
+import { CreateTripRequest, TripPeriodType } from '../../../models';
+import { tap } from 'rxjs';
 
 @Component({
   selector: 'app-add-destination',
@@ -18,6 +27,7 @@ import { MonthDatepickerFormatDirective } from '../../../directives/month-datepi
     MatButtonToggleModule,
     MatDatepickerModule,
     MatNativeDateModule,
+    MatButton,
     MatIconModule,
     MatDatepicker,
     MonthDatepickerFormatDirective,
@@ -26,14 +36,15 @@ import { MonthDatepickerFormatDirective } from '../../../directives/month-datepi
   styleUrl: './add-destination.component.scss',
 })
 export class AddDestinationComponent {
-  private readonly fb = inject(FormBuilder);
+  private readonly formDirective = viewChild(FormGroupDirective);
+
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly tripsService = inject(TripsService);
 
   public destinationForm = this.fb.group({
-    name: this.fb.control<string>('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
-    }),
-    periodType: this.fb.control<string>(''),
+    destination: this.fb.control<string>('', [Validators.required, Validators.minLength(2)]),
+    name: this.fb.control<string>(''),
+    periodType: this.fb.control<TripPeriodType | null>(null),
     month: this.fb.control<Date | null>(null),
     year: this.fb.control<string>(''),
     startDate: this.fb.control<Date | null>(null),
@@ -55,13 +66,41 @@ export class AddDestinationComponent {
   }
 
   public onSubmit(): void {
-    const name = this.destinationForm.controls.name.value.trim();
+    const destination = this.destinationForm.controls.destination.value.trim();
 
-    if (this.destinationForm.invalid || !name) {
+    if (this.destinationForm.invalid || !destination) {
       return;
     }
 
-    const destination = this.destinationForm.getRawValue();
-    destination.name = name;
+    const request = this.toCreateTripRequest();
+
+    this.tripsService
+      .create(request)
+      .pipe(tap(() => this.formDirective()?.resetForm()))
+      .subscribe();
+  }
+
+  private toCreateTripRequest(): CreateTripRequest {
+    const form = this.destinationForm.getRawValue();
+
+    const request: CreateTripRequest = {
+      destination: form.destination.trim(),
+    };
+
+    if (form.name.trim()) request.name = form.name.trim();
+    if (form.notes.trim()) request.notes = form.notes.trim();
+    if (form.periodType) request.periodType = form.periodType;
+
+    if (form.periodType === 'month') {
+      request.month = form.month!.getMonth() + 1;
+      request.year = Number(form.year);
+    }
+
+    if (form.periodType === 'dateRange') {
+      request.startDate = form.startDate!.toISOString();
+      request.endDate = form.endDate!.toISOString();
+    }
+
+    return request;
   }
 }

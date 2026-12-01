@@ -1,8 +1,17 @@
 <div class="form-container">
-  <form [formGroup]="destinationForm">
+  <form [formGroup]="destinationForm" (ngSubmit)="onSubmit()">
     <div class="form-field">
       <mat-form-field appearance="outline" color="primary" floatLabel="always">
-        <mat-label>Destination Name</mat-label>
+        <mat-label>Destination</mat-label>
+        <input matInput formControlName="destination" />
+        <mat-hint>Where are you going? E.g. Thailand, Paris</mat-hint>
+      </mat-form-field>
+    </div>
+
+    <div class="form-field">
+      <mat-form-field appearance="outline" color="primary" floatLabel="always">
+        <mat-label>Trip Name</mat-label>
+        <mat-hint> Come up with a name for your trip, e.g. Summer escape</mat-hint>
         <input matInput formControlName="name" />
       </mat-form-field>
     </div>
@@ -88,6 +97,10 @@
         <mat-label>Notes</mat-label>
         <textarea matInput formControlName="notes" rows=""></textarea>
       </mat-form-field>
+    </div>
+
+    <div class="submit-button">
+      <button mat-button class="primary-action-button" type="submit">Add destination</button>
     </div>
   </form>
 </div>
