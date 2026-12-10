@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Trip } from './schemas/trip.schema.js';
 import { UpdateTripDto } from './dto/update-trip.dto.js';
+import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 
 @Injectable()
 export class TripsService {
@@ -59,13 +60,13 @@ export class TripsService {
 
   private validateId(id: string) {
     if (!isValidObjectId(id)) {
-      throw new BadRequestException('Invalid trip ID');
+      throw new BadRequestException(ERROR_MESSAGES.TRIP_ID_INVALID);
     }
   }
 
   private throwIfNotFound(trip: Trip | null, id: string) {
     if (!trip) {
-      throw new NotFoundException(`Trip with ID ${id} not found`);
+      throw new NotFoundException(ERROR_MESSAGES.TRIP_NOT_FOUND(id));
     }
   }
 }
