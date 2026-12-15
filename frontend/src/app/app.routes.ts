@@ -7,6 +7,13 @@ export const routes: Routes = [
     component: LayoutComponent,
     children: [
       {
+        path: '',
+        loadComponent: () =>
+          import('../core/features/destinations/destinations-list/destinations-list.component').then(
+            (m) => m.DestinationsListComponent,
+          ),
+      },
+      {
         path: 'new-destination',
         loadComponent: () =>
           import('../core/features/destinations/add-destination/add-destination.component').then(
